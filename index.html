@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Bridge · 交付流转</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#162d3a;font:15px/1.55 system-ui,sans-serif}
+main,header>div{width:min(94%,1440px);margin:auto}header{background:#102b38;color:white}
+header>div,.row,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div{height:68px;font:bold 19px system-ui}
+i{display:block;width:30px;height:24px;border:5px solid #67e3b7;border-bottom:0;border-radius:20px 20px 0 0}
+small,.tag,code{font:13px ui-monospace,monospace}header small{margin-left:auto;color:#96edce}
+.row{justify-content:space-between;margin:32px 0 18px}h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:-.5px}
+p,.tag{color:#516877}nav{background:white;padding:4px;border:1px solid #dbe4e7;border-radius:10px;gap:4px}
+button{border:0;background:white;color:inherit;cursor:pointer;font:inherit;border-radius:7px;padding:7px 18px;text-align:left}
+button[aria-pressed=true]{background:#174b50;color:#fff}button:focus-visible{outline:3px solid #db6d18}
+#lanes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
+section{background:#e5ecef;padding:10px;border-radius:12px;min-height:300px}
+section h3{display:flex;align-items:center;justify-content:space-between;font-size:15px;padding:6px 3px 13px}
+section h3 span{font:13px monospace;color:#526c7c}section.active{background:#d4ece7}
+article{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:16px 20px;background:white;border:1px solid #d9e3e7;border-radius:12px}
+article strong{font-size:22px;margin-right:6px}article p{margin-left:auto}
+.item{width:100%;border:1px solid #d5e1e5;border-radius:9px;box-shadow:0 2px 3px #17333b08;padding:12px;margin-bottom:8px;display:grid;gap:6px}
+.item.selected,.item:hover{border-color:#14856f;box-shadow:inset 0 0 0 1px #14856f}
+.item b{font-size:16px}.item small{color:#176a61}.item em{font-style:normal;color:#58707c;font-size:13px}
+.item.warn small,.warn{color:#a6441c}#detail{display:grid;gap:12px;align-items:start}
+.line{justify-content:space-between}.line b{font-size:19px}code{background:#ecf2f5;padding:5px 9px;border-radius:4px}
+ol{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+li{border-left:3px solid #15997e;padding:5px 14px;background:#ebf7f4;color:#105b4e}
+li.warn{border-color:#d6662a;background:#fdf1e8}
+footer{margin:16px 0;color:#526c7c;font-size:13px}
+@media(max-width:1060px){#lanes{grid-template-columns:repeat(3,minmax(0,1fr))}section{min-height:0}}
+@media(max-width:640px){#lanes{grid-template-columns:1fr}article p{margin:0}header>div{font-size:16px}nav button{padding:7px 12px}.row{margin-top:20px}article{gap:8px}.item{gap:3px}}
+</style>
+<header><div><i></i>Agent Bridge <small>只读 · 合成数据</small></div></header>
+<main>
+<div class="row"><div><h1>交付流转</h1><p>选择任务查看版本、审查证据和下一步</p></div>
+<nav aria-label="切换项目"><button id="all">全部项目</button><button id="orbit">Orbit</button><button id="lumen">Lumen</button></nav></div>
+<article id="counts"></article>
+<div id="lanes"></div>
+<article id="detail" aria-live="polite"></article>
+<footer>公开演示 · 两个虚构项目，所有操作仅改变本页视图。刷新保留项目和选择。</footer>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+const names=['开发自测','初审','技术验收','负责人确认','合并','已交付'];
+const roles={development_self_test:'自测',initial_review:'初审',technical_review:'技术验收',owner_approval:'批准',merge:'合并'};
+let scope=localStorage.getItem('demo.scope')||'all',rows=[];
+if(!['orbit','lumen','all'].includes(scope))scope='all';
+function node(parent,tag,text,cls=''){
+ const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el;
+}
+function draw(selection){
+ const cards=rows.filter(c=>scope==='all'||c.project.toLowerCase()===scope);
+ const focus=cards.find(c=>c.id===selection)||cards.find(c=>c.id===localStorage.getItem('demo.'+scope))||cards[0];
+ localStorage.setItem('demo.scope',scope);localStorage.setItem('demo.'+scope,focus.id);
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===scope));
+ const counts=by('counts');counts.replaceChildren();
+ for(const key of ['在途','退修','待核对','已交付']){
+  const n=cards.filter(c=>c.state===key).length;
+  const label=node(counts,'span','');node(label,'strong',n);label.append(key);
+ }
+ node(counts,'p','当前范围 · '+cards.length+' 张任务卡');
+ by('lanes').replaceChildren();
+ names.forEach((name,i)=>{
+  const group=cards.filter(c=>c.gate===i);
+  const lane=node(by('lanes'),'section','',focus.gate===i?'active':'');
+  const title=node(lane,'h3',name);node(title,'span',group.length+'  '+(i===5?'✓':'→'));
+  for(const c of group){
+   const warn=['待核对','退修'].includes(c.state);
+   const btn=node(lane,'button','','item'+(warn?' warn':'')+(c===focus?' selected':''));
+   btn.id=c.id;btn.setAttribute('aria-current',String(c===focus));
+   node(btn,'small',c.id+' · '+(warn?c.state:c.project));node(btn,'b',c.title);node(btn,'em',c.action);
+   btn.onclick=()=>{draw(c.id);by(c.id).focus({preventScroll:true});if(innerWidth<641)by('detail').scrollIntoView()};
+  }
+ });
+ const d=by('detail');d.replaceChildren();const line=node(d,'div','','line');
+ node(line,'b',focus.id+'  '+focus.title);node(line,'code','当前版本 '+focus.version.slice(0,8));
+ const events=node(d,'ol','');
+ for(const e of focus.events){
+  const stale=e.candidate_sha!==focus.version;
+  const label=stale?'旧版 · 忽略':e.status==='accepted'?'通过':'退修';
+  node(events,'li',e.timestamp.slice(11,16)+'  '+roles[e.kind]+' · '+label,stale||label==='退修'?'warn':'');
+ }
+ if(!focus.events.length)node(events,'li','尚无回执');
+ node(d,'p',focus.state+'  /  '+focus.action+'   ·   回执按当前版本匹配，时间以 UTC 显示');
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{scope=b.id;draw()});
+fetch('/api/board').then(r=>r.json()).then(data=>{rows=data;draw()}).catch(()=>by('detail').textContent='无法读取演示数据，请检查本地服务。');
+</script></html>
