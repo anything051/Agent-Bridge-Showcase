@@ -32,3 +32,19 @@ class Projection(unittest.TestCase):
         card = fixture("S", "Orbit", "test", 5, "")
         card["lifecycle"]["inferred_progress"]["evidence"].pop(1)
         self.assertEqual(project_card(card)[1], "待核对")
+
+
+class GoalPilotDiagram(unittest.TestCase):
+    def test_readme_and_interactive_view_share_diagram(self):
+        from pathlib import Path
+        from xml.etree import ElementTree
+
+        root = Path(__file__).parent
+        diagram = (root / "docs/goalpilot-flow.svg").read_text(encoding="utf-8")
+        self.assertIn(diagram, (root / "goalpilot.html").read_text(encoding="utf-8"))
+        self.assertIn("docs/goalpilot-flow.svg", (root / "README.md").read_text(encoding="utf-8"))
+        parts = {n.get("data-part") for n in ElementTree.fromstring(diagram).iter()
+                 if n.get("data-part")}
+        self.assertEqual(parts, {"owner", "pm", "tech", "dev", "runner", "review",
+                                 "eval", "ag", "product", "plan", "build", "push",
+                                 "check", "audit", "sign", "merge"})

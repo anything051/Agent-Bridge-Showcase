@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoalPilot · 团队分工与审批路径 | Agent Bridge</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#142f3b;background:#f1f5f6;font:15px/1.55 system-ui,sans-serif}
+header{background:#102b38;color:white}
+main,header div{width:min(94%,1320px);margin:auto}
+header div,.row,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header div{min-height:62px;font-size:18px;font-weight:700}
+header i{width:29px;height:22px;border:5px solid #67e3b7;border-bottom:0;border-radius:20px 20px 0 0}
+header a{color:#fff;margin-left:auto;font-size:14px;text-underline-offset:5px}
+h1,h2,h3,p{margin:0}h1{font-size:29px}h2{font-size:19px}h3{font-size:16px}
+p,footer{color:#526875}small{font-size:13px}b{font-weight:650}
+.row{justify-content:space-between;margin:24px 0 14px}
+.label,code{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#116957}
+.tag{font-size:13px;padding:5px 12px;background:#d9f2e9;color:#14634f;border-radius:20px}
+#people{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.group,article{background:white;border:1px solid #d5e1e5;border-radius:13px;padding:16px 18px}
+.group h3{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.person{display:grid;grid-template-columns:100px 1fr;align-items:center;padding:7px 8px;border-radius:6px;font-size:14px}
+.person span{color:#556875}.person.on{background:#e5f6f0}.on b{color:#006450}
+.person.now{background:#0a625b;color:white}.now b,.now span{color:inherit}
+.workspace{display:grid;grid-template-columns:268px 1fr;gap:14px;align-items:start}
+nav{display:grid;gap:7px}
+nav a,button{font:inherit;cursor:pointer;text-decoration:none;color:inherit;text-align:left;border:1px solid #d3dfe2;background:white;border-radius:9px}
+nav a{padding:9px 13px;display:grid;grid-template-columns:47px 1fr;align-items:center;font-size:14px}
+nav a[aria-current=true]{background:#123e48;color:white;border-color:#123e48}
+nav a[aria-current=true] code{color:#8ae4c5}
+nav a:hover,button:hover{border-color:#14776a}
+:focus-visible{outline:3px solid #d96314;outline-offset:2px}
+.line{justify-content:space-between}
+article{min-width:0;padding:21px}article>p{margin:6px 0 18px}
+#path{display:grid;grid-template-columns:repeat(var(--steps),minmax(0,1fr));gap:15px;margin:18px 0}
+button{position:relative;padding:12px 10px;display:grid;gap:5px;align-content:start;min-width:0}
+button:not(:last-child)::after{content:'→';position:absolute;right:-15px;top:40%;color:#587680}
+button span{font-size:13px}button small{color:#506572}
+button.done{background:#e6f6f0;border-color:#b6e0d3;color:#075e51}
+button.active{background:#0a625b;border-color:#0a625b;color:white}
+button.active small{color:#c1f8e7}
+button.returned{background:#fff0de;border-color:#efcda7;color:#953e0f}
+button[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 4px #426a79}
+#evidence{padding:14px 17px;background:#f2f6f8;border-radius:9px;min-height:82px}
+#evidence p{margin-top:5px;color:#274555}
+#next{border-top:1px solid #e4eced;padding-top:14px;margin-top:16px;display:flex;gap:14px;align-items:baseline}
+#next b{color:#096960;white-space:nowrap}
+footer{margin:18px 0 25px;font-size:13px}
+@media(max-width:1120px){.workspace{grid-template-columns:1fr}nav{grid-template-columns:repeat(3,1fr)}.person{grid-template-columns:1fr}.person span{font-size:13px}#path{gap:12px}button{padding:10px 6px;font-size:14px}button:not(:last-child)::after{right:-13px}}
+@media(max-width:820px){#people{grid-template-columns:1fr}.person{grid-template-columns:94px 1fr}.group{padding:12px}.group h3{margin-bottom:4px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{grid-template-columns:1fr;padding:9px;font-size:13px}article{padding:15px}#path{grid-template-columns:1fr;gap:12px}button{grid-template-columns:1fr 1fr 1fr;align-items:center;padding:12px 9px}button span{text-align:right}button:not(:last-child)::after{content:'↓';top:100%;right:50%;line-height:12px}h1{font-size:24px}header div{font-size:16px}#next{display:block}.row{margin:15px 0 9px}}
+#overview{background:white;border-radius:12px;border:1px solid #d5e1e5;margin-bottom:14px}
+#overview summary{padding:12px 16px;font-weight:650;cursor:pointer}
+#overview small{font-weight:400;color:#516877;margin-left:12px}
+.chart{overflow:auto;max-width:100%;border-radius:0 0 12px 12px}
+.chart svg{display:block;min-width:940px;width:100%}
+.chart g.participant rect{stroke:#008664;stroke-width:3}
+.chart g.current rect{stroke:#0a625b;stroke-width:6}
+#people{display:none}
+#overview:not([open])+#people{display:grid}
+@media(max-width:820px){#overview small{display:block;margin-left:0}.chart svg{min-width:890px}}
+</style>
+<header><div><i></i>Agent Bridge<a id="back" href="/">← 交付看板</a></div></header>
+<main>
+<div class="row"><div><div class="label">GOALPILOT / TEAM</div><h1>团队架构与任务审批</h1></div><span class="tag">协作规则 · 任务为合成示例</span></div>
+<details id="overview" open>
+<summary>查看团队架构、审批分支与退修回路 <small>点击收起或展开 · 窄屏可横滑</small></summary>
+<div class="chart" tabindex="0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 1040" role="img" aria-labelledby="gpTitle gpDesc">
+<title id="gpTitle">GoalPilot 团队协作架构与任务审批流程</title>
+<desc id="gpDesc">负责人授权项目经理与技术负责人。任务经派发、开发、自测和初审后，日常卡直接进入合并，里程碑增加 DSH 独立复核与 Codex 技术验收，未通过则退修并重新送审。</desc>
+<defs>
+<marker id="gp-teal" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#087565"/></marker>
+<marker id="gp-blue" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#345eba"/></marker>
+<marker id="gp-red" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b24b21"/></marker>
+<marker id="gp-grey" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#4e6879"/></marker>
+</defs><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="1380" height="1040" rx="0" fill="#eff5f6" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1380" height="80" rx="0" fill="#102b38" stroke="none" stroke-width="1.6"/>
+<text x="40" y="52" font-size="30" font-weight="700" fill="#ffffff" text-anchor="start">GoalPilot   /   团队协作与审批架构</text>
+<text x="1338" y="49" font-size="18" font-weight="550" fill="#ffffff" text-anchor="end">AGENT BRIDGE     ·     第七阶段     /     公开示意</text>
+<text x="40" y="131" font-size="23" font-weight="700" fill="#183746" text-anchor="start">01    人员分工</text>
+<text x="40" y="161" font-size="16" font-weight="450" fill="#4e6879" text-anchor="start">连线表示协作关系</text>
+<text x="1340" y="131" font-size="17" font-weight="500" fill="#4e6879" text-anchor="end">角色按职能标注</text>
+<text x="1340" y="159" font-size="16" font-weight="450" fill="#4e6879" text-anchor="end">顾问与评测员无合并权</text>
+<g data-part="owner">
+<rect x="520" y="106" width="340" height="76" rx="14" fill="#173b49" stroke="#173b49" stroke-width="1.6"/>
+<text x="690" y="139" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">项目负责人</text>
+<text x="690" y="166" font-size="16" font-weight="500" fill="#ffffff" text-anchor="middle">范围决策 · 授权 · 发布与结项</text>
+</g>
+<path d="M690 182V204H360V236" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M690 204H1020V236" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<g data-part="pm">
+<rect x="181" y="238" width="358" height="80" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="360" y="273" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">Muse  /  项目经理</text>
+<text x="360" y="300" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">排期 · 派卡 · 初审 · 合并报备</text>
+</g>
+<g data-part="tech">
+<rect x="841" y="238" width="358" height="80" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="1020" y="273" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">Codex  /  技术负责人</text>
+<text x="1020" y="300" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">接口与架构 · 集成技术验收</text>
+</g>
+<path d="M539 278H839" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-grey)"/>
+<text x="690" y="264" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">契约与证据交接</text>
+<path d="M360 318V347M140 347H580" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M140 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M360 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M580 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1020 318V347M800 347H1240" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M800 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1020 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1240 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<g data-part="eval">
+<rect x="39" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="140" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">评测员</text>
+<text x="140" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">合成评测 · 回传证据</text>
+</g>
+<g data-part="dev">
+<rect x="259" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="360" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">Jarvis</text>
+<text x="360" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">独立分支开发与自测</text>
+</g>
+<g data-part="runner">
+<rect x="479" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="580" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">Runner</text>
+<text x="580" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">调度 · 推送 · 执行合并</text>
+</g>
+<g data-part="review">
+<rect x="699" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="800" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">DSH</text>
+<text x="800" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">独立复核 · 只交报告</text>
+</g>
+<g data-part="ag">
+<rect x="919" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="1020" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">AG</text>
+<text x="1020" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">界面与方案设计建议</text>
+</g>
+<g data-part="product">
+<rect x="1139" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="1240" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">dot</text>
+<text x="1240" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">按需产品与体验评审</text>
+</g>
+<rect x="20" y="492" width="1340" height="528" rx="18" fill="#ffffff" stroke="#dce6e9" stroke-width="1.6"/>
+<text x="44" y="538" font-size="23" font-weight="700" fill="#183746" text-anchor="start">02    任务卡审批流程</text>
+<path d="M717 531h40" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<text x="769" y="537" font-size="16" font-weight="600" fill="#087565" text-anchor="start">共用与日常路径</text>
+<path d="M955 531h40" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="1007" y="537" font-size="16" font-weight="600" fill="#345eba" text-anchor="start">里程碑追加</text>
+<path d="M1166 531h40" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<text x="1218" y="537" font-size="16" font-weight="600" fill="#b24b21" text-anchor="start">退修回路</text>
+<g data-part="plan">
+<rect x="39" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="140" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">01  派卡</text>
+<text x="140" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse · 固定范围</text>
+</g>
+<g data-part="build">
+<rect x="259" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="360" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">02  开发自测</text>
+<text x="360" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Jarvis · 提交候选</text>
+</g>
+<g data-part="push">
+<rect x="479" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="580" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">03  送审</text>
+<text x="580" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Runner · 核验与推送</text>
+</g>
+<g data-part="check">
+<rect x="699" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="800" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">04  初审</text>
+<text x="800" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse · 核对证据</text>
+</g>
+<g data-part="merge">
+<rect x="1139" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="1240" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">合并与报备</text>
+<text x="1240" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse 组织 · Runner 执行</text>
+</g>
+<path d="M241 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M461 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M681 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M901 679H1136" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<text x="1020" y="659" font-size="16" font-weight="700" fill="#087565" text-anchor="middle">日常卡 · 自测与初审通过</text>
+<path d="M800 635V585H360V632" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<text x="580" y="575" font-size="16" font-weight="600" fill="#b24b21" text-anchor="middle">初审未过 · 返回开发</text>
+<path d="M800 723V807" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="818" y="771" font-size="17" font-weight="700" fill="#345eba" text-anchor="start">集成里程碑</text>
+<g data-part="audit">
+<rect x="699" y="810" width="202" height="88" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="800" y="849" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">05  独立复核</text>
+<text x="800" y="876" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">DSH · 离线回归报告</text>
+</g>
+<g data-part="sign">
+<rect x="919" y="810" width="202" height="88" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="1020" y="849" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">06  技术验收</text>
+<text x="1020" y="876" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Codex · 核对确切版本</text>
+</g>
+<path d="M901 854H916" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<path d="M1121 854H1240V726" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="1254" y="791" font-size="16" font-weight="600" fill="#345eba" text-anchor="start">双关通过</text>
+<path d="M1020 898V937H360V726" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<path d="M800 898V937" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="690" y="962" font-size="17" font-weight="600" fill="#b24b21" text-anchor="middle">未通过 → 修订候选 → 新版本重新送审</text>
+<rect x="49" y="775" width="273" height="123" rx="10" fill="#f1f5f8" stroke="none" stroke-width="1.6"/>
+<text x="70" y="806" font-size="17" font-weight="700" fill="#183746" text-anchor="start">审批边界</text>
+<text x="70" y="836" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">评测与顾问意见按需接入。</text>
+<text x="70" y="862" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">技术通过不包含公开发布</text>
+<text x="70" y="884" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">或结项授权。</text>
+<text x="690" y="998" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">历史流程差异    /    早期核心里程碑需在技术验收后，由负责人对固定版本逐版批准。</text>
+</g></svg>
+</div>
+</details>
+<div id="people"></div>
+<div class="row"><h2>沿任务卡查看审批路径</h2><p>点选示例卡联动上图，点步骤查看审批依据。</p></div>
+<div class="workspace">
+<nav aria-label="选择示例任务"></nav>
+<article id="case" aria-live="polite">
+<div class="line"><h2 id="heading"></h2><span id="stage" class="tag"></span></div>
+<p id="intro"></p><div id="path"></div>
+<div id="evidence"></div><div id="next"></div>
+</article>
+</div>
+<footer>公开版仅展示协作规则。角色按职能标注，示例编号、进度和版本均为虚构。没有接入团队信箱、任务仓或审批系统。</footer>
+</main>
+<script>
+if(location.protocol==='file:')document.getElementById('back').hidden=true;
+const groups=[
+ ['决策与调度',[
+  ['owner','项目负责人','确定范围、授权、发布和结项'],
+  ['pm','项目经理','Muse · 排期、派卡、初审与报备'],
+  ['tech','Codex','架构决策、集成技术验收']]],
+ ['执行与独立核验',[
+  ['dev','Jarvis','在独立分支实现并自测'],
+  ['runner','Runner','调度、测试、推送与授权合并'],
+  ['review','DSH','离线独立复核，只交报告']]],
+ ['评测与按需顾问',[
+  ['eval','评测员','合成场景评测与证据回传'],
+  ['ag','AG','Antigravity · UI 与方案评审'],
+  ['product','产品顾问','dot · 体验与演示建议，无签字权']]]
+];
+const names=Object.fromEntries(groups.flatMap(([,members])=>members.map(([id,name])=>[id,name])));
+const steps={
+ plan:['pm','派卡','明确需求、测试条件、基准版本和分支范围。'],
+ build:['dev','开发自测','仅在任务分支实现变更，交付自测结果与失败案例。'],
+ push:['runner','送审','核对测试退出码、提交版本、工作区与远端推送结果。未送达时不计入送审。'],
+ check:['pm','初审','核对改动范围、测试证据和候选版本。初审不通过时退回执行方。'],
+ audit:['review','独立复核','针对同一基准与候选做一次隔离业务回归。报告记录实跑、跳过与未验证项，不能代替技术签字。'],
+ sign:['tech','技术验收','核对固定版本、接口兼容、测试证据和独立报告。缺证保持待审，版本变化重新核对。'],
+ approve:['owner','逐版批准','适用于早期里程碑。批准绑定具体候选版本，变更后旧批准失效。'],
+ merge:['runner','合并报备','项目经理核对授权和当前版本，安排 Runner 执行，回读主线后报备。技术验收不自动授予发布权。'],
+ measure:['eval','离线评测','仅使用授权的合成样例，在指定版本上记录环境、输入范围和失败现象。'],
+ send:['eval','回传证据','提交脱敏结果清单、截图与自测结论。评测员不批准产品合并。'],
+ archive:['pm','归档分流','核对任务和版本。有问题另开修复卡，修复合入后再评测。'],
+ brief:['pm','提出需求','限定设计问题，准备合成输入，移除私有项目资料。'],
+ design:['ag','界面建议','检查信息层级、交互路径、键盘与窄屏设计。只提供方案。'],
+ experience:['product','体验评审','按需检查演示可理解性与产品价值。意见不阻塞技术审批。'],
+ decide:['tech','方案取舍','判断建议是否符合接口与技术约束，采纳项由项目经理另开开发卡。'],
+ fix:['dev','修订自测','修复失败案例并产生新候选。重新送审后，按新版本核对所有适用证据。']
+};
+const cases=[
+ ['M1','集成里程碑','第七阶段 · 双关','四周排程与记忆联动','项目经理初审后，DSH 独立复核，Codex 对固定版本做技术验收。两关通过后按已有授权合并。',['plan','build','push','check','audit','sign','merge'],5,'核对候选 B 的独立报告，技术通过后由项目经理组织合并。'],
+ ['D1','日常开发','第七阶段 · 日常卡','优化周视图标签','日常卡由项目经理初审。测试通过、范围符合约定后按授权合并，不逐卡追加独立复核或技术签字。',['plan','build','push','check','merge'],3,'项目经理核对差异与测试。通过后安排合并，失败则退修。'],
+ ['R1','退修与重审','第七阶段 · 退修','修复跨页状态不同步','候选 A 的测试未覆盖切页后旧状态残留。初审退回，修订产生候选 B，旧版证据不得沿用。',['plan','build','push','check','fix','push','check','merge'],4,'Jarvis 修复并自测候选 B，再交 Runner 送审。',3],
+ ['E1','独立评测','评测卡 · 只交证据','检查窄屏与键盘操作','评测员向项目经理回传证据。评测卡不直接修改产品，也不会触发产品合并。',['plan','measure','send','archive'],3,'项目经理归档结果。若需修复，另开开发卡并安排增量复评。'],
+ ['A1','方案与体验','按需顾问 · 无签字权','简化演示信息层级','本例同时邀请设计和产品顾问。两种意见都可按需征询，不是每张任务卡的必经步骤。',['brief','design','experience','decide'],3,'Codex 记录技术取舍，项目经理将采纳项转为开发任务。'],
+ ['H1','早期审批','历史流程 · 单独批准','核心模块里程碑','展示第七阶段精简前的里程碑审批。技术验收通过后，仍需负责人批准同一候选，才能进入合并。',['plan','build','push','check','audit','sign','approve','merge'],6,'负责人核对确切版本后决定是否合并。此步骤不套用到第七阶段日常卡。']
+];
+const el=id=>document.getElementById(id);
+function add(parent,tag,text,cls=''){
+ const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node;
+}
+for(const [i,[group,people]] of groups.entries()){
+ const div=add(el('people'),'div','','group');const h=add(div,'h3','');
+ add(h,'code','0'+(i+1));h.append(group);
+ for(const [id,name,role] of people){
+  const person=add(div,'div','','person');person.id='person-'+id;
+  add(person,'b',name);add(person,'span',role);
+ }
+}
+for(const [id,label] of cases){
+ const a=add(document.querySelector('nav'),'a','');a.href='#'+id;
+ add(a,'code',id);add(a,'b',label);
+}
+function render(){
+ const [id,label,stage,title,summary,route,active,action,returned]=cases.find(row=>row[0]===location.hash.slice(1))||cases[0];
+ for(const link of document.querySelectorAll('nav a'))link.setAttribute('aria-current',link.hash==='#'+id);
+ for(const key of Object.keys(names)){
+  const present=route.some(k=>steps[k][0]===key);
+  el('person-'+key).className='person'+(present?' on':'')+(steps[route[active]][0]===key?' now':'');
+ }
+ el('heading').textContent=id+'  /  '+title;el('stage').textContent=stage;el('intro').textContent=summary;
+ for(const part of document.querySelectorAll('[data-part]')){
+  const key=part.dataset.part;
+  part.classList.toggle('participant',route.includes(key)||route.some(k=>steps[k][0]===key));
+  part.classList.toggle('current',key===route[active]||key===steps[route[active]][0]);
+ }
+ const path=el('path');path.replaceChildren();path.style.setProperty('--steps',route.length);
+ const next=el('next');next.replaceChildren();add(next,'b','下一步');add(next,'span',action);
+ function inspect(i){
+  const [role,name,description]=steps[route[i]];
+  [...path.children].forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+  const detail=el('evidence');detail.replaceChildren();
+  add(detail,'b',name+' · '+names[role]);add(detail,'p',description);
+ }
+ route.forEach((key,i)=>{
+  const [role,name]=steps[key];
+  const status=i===returned?'退修':i===active?'当前':i<active?'已完成':'待处理';
+  const btn=add(path,'button','',i===returned?'returned':i===active?'active':i<active?'done':'');
+  add(btn,'small',String(i+1).padStart(2,'0')+' · '+status);
+  add(btn,'b',name);add(btn,'span',names[role]);
+  btn.onclick=()=>inspect(i);
+ });
+ inspect(active);
+}
+function selectCase(){
+
+ render();
+}
+if(location.hash)el('overview').open=false;
+window.addEventListener('hashchange',selectCase);selectCase();
+</script></html>

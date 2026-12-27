@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 1040" role="img" aria-labelledby="gpTitle gpDesc">
+<title id="gpTitle">GoalPilot 团队协作架构与任务审批流程</title>
+<desc id="gpDesc">负责人授权项目经理与技术负责人。任务经派发、开发、自测和初审后，日常卡直接进入合并，里程碑增加 DSH 独立复核与 Codex 技术验收，未通过则退修并重新送审。</desc>
+<defs>
+<marker id="gp-teal" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#087565"/></marker>
+<marker id="gp-blue" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#345eba"/></marker>
+<marker id="gp-red" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b24b21"/></marker>
+<marker id="gp-grey" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#4e6879"/></marker>
+</defs><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+<rect x="0" y="0" width="1380" height="1040" rx="0" fill="#eff5f6" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1380" height="80" rx="0" fill="#102b38" stroke="none" stroke-width="1.6"/>
+<text x="40" y="52" font-size="30" font-weight="700" fill="#ffffff" text-anchor="start">GoalPilot   /   团队协作与审批架构</text>
+<text x="1338" y="49" font-size="18" font-weight="550" fill="#ffffff" text-anchor="end">AGENT BRIDGE     ·     第七阶段     /     公开示意</text>
+<text x="40" y="131" font-size="23" font-weight="700" fill="#183746" text-anchor="start">01    人员分工</text>
+<text x="40" y="161" font-size="16" font-weight="450" fill="#4e6879" text-anchor="start">连线表示协作关系</text>
+<text x="1340" y="131" font-size="17" font-weight="500" fill="#4e6879" text-anchor="end">角色按职能标注</text>
+<text x="1340" y="159" font-size="16" font-weight="450" fill="#4e6879" text-anchor="end">顾问与评测员无合并权</text>
+<g data-part="owner">
+<rect x="520" y="106" width="340" height="76" rx="14" fill="#173b49" stroke="#173b49" stroke-width="1.6"/>
+<text x="690" y="139" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">项目负责人</text>
+<text x="690" y="166" font-size="16" font-weight="500" fill="#ffffff" text-anchor="middle">范围决策 · 授权 · 发布与结项</text>
+</g>
+<path d="M690 182V204H360V236" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M690 204H1020V236" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<g data-part="pm">
+<rect x="181" y="238" width="358" height="80" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="360" y="273" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">Muse  /  项目经理</text>
+<text x="360" y="300" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">排期 · 派卡 · 初审 · 合并报备</text>
+</g>
+<g data-part="tech">
+<rect x="841" y="238" width="358" height="80" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="1020" y="273" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">Codex  /  技术负责人</text>
+<text x="1020" y="300" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">接口与架构 · 集成技术验收</text>
+</g>
+<path d="M539 278H839" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-grey)"/>
+<text x="690" y="264" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">契约与证据交接</text>
+<path d="M360 318V347M140 347H580" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M140 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M360 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M580 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1020 318V347M800 347H1240" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M800 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1020 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<path d="M1240 347V374" fill="none" stroke="#4e6879" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-grey)"/>
+<g data-part="eval">
+<rect x="39" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="140" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">评测员</text>
+<text x="140" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">合成评测 · 回传证据</text>
+</g>
+<g data-part="dev">
+<rect x="259" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="360" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">Jarvis</text>
+<text x="360" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">独立分支开发与自测</text>
+</g>
+<g data-part="runner">
+<rect x="479" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="580" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">Runner</text>
+<text x="580" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">调度 · 推送 · 执行合并</text>
+</g>
+<g data-part="review">
+<rect x="699" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="800" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">DSH</text>
+<text x="800" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">独立复核 · 只交报告</text>
+</g>
+<g data-part="ag">
+<rect x="919" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="1020" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">AG</text>
+<text x="1020" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">界面与方案设计建议</text>
+</g>
+<g data-part="product">
+<rect x="1139" y="376" width="202" height="82" rx="14" fill="#ffffff" stroke="#c9d9df" stroke-width="1.6"/>
+<text x="1240" y="412" font-size="21" font-weight="700" fill="#183746" text-anchor="middle">dot</text>
+<text x="1240" y="439" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">按需产品与体验评审</text>
+</g>
+<rect x="20" y="492" width="1340" height="528" rx="18" fill="#ffffff" stroke="#dce6e9" stroke-width="1.6"/>
+<text x="44" y="538" font-size="23" font-weight="700" fill="#183746" text-anchor="start">02    任务卡审批流程</text>
+<path d="M717 531h40" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<text x="769" y="537" font-size="16" font-weight="600" fill="#087565" text-anchor="start">共用与日常路径</text>
+<path d="M955 531h40" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="1007" y="537" font-size="16" font-weight="600" fill="#345eba" text-anchor="start">里程碑追加</text>
+<path d="M1166 531h40" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<text x="1218" y="537" font-size="16" font-weight="600" fill="#b24b21" text-anchor="start">退修回路</text>
+<g data-part="plan">
+<rect x="39" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="140" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">01  派卡</text>
+<text x="140" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse · 固定范围</text>
+</g>
+<g data-part="build">
+<rect x="259" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="360" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">02  开发自测</text>
+<text x="360" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Jarvis · 提交候选</text>
+</g>
+<g data-part="push">
+<rect x="479" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="580" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">03  送审</text>
+<text x="580" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Runner · 核验与推送</text>
+</g>
+<g data-part="check">
+<rect x="699" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="800" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">04  初审</text>
+<text x="800" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse · 核对证据</text>
+</g>
+<g data-part="merge">
+<rect x="1139" y="635" width="202" height="88" rx="14" fill="#e0f6ee" stroke="#75bfac" stroke-width="1.6"/>
+<text x="1240" y="674" font-size="21" font-weight="700" fill="#087565" text-anchor="middle">合并与报备</text>
+<text x="1240" y="701" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Muse 组织 · Runner 执行</text>
+</g>
+<path d="M241 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M461 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M681 679h16" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<path d="M901 679H1136" fill="none" stroke="#087565" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-teal)"/>
+<text x="1020" y="659" font-size="16" font-weight="700" fill="#087565" text-anchor="middle">日常卡 · 自测与初审通过</text>
+<path d="M800 635V585H360V632" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<text x="580" y="575" font-size="16" font-weight="600" fill="#b24b21" text-anchor="middle">初审未过 · 返回开发</text>
+<path d="M800 723V807" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="818" y="771" font-size="17" font-weight="700" fill="#345eba" text-anchor="start">集成里程碑</text>
+<g data-part="audit">
+<rect x="699" y="810" width="202" height="88" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="800" y="849" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">05  独立复核</text>
+<text x="800" y="876" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">DSH · 离线回归报告</text>
+</g>
+<g data-part="sign">
+<rect x="919" y="810" width="202" height="88" rx="14" fill="#edf3ff" stroke="#9bb6ed" stroke-width="1.6"/>
+<text x="1020" y="849" font-size="21" font-weight="700" fill="#345eba" text-anchor="middle">06  技术验收</text>
+<text x="1020" y="876" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">Codex · 核对确切版本</text>
+</g>
+<path d="M901 854H916" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<path d="M1121 854H1240V726" fill="none" stroke="#345eba" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#gp-blue)"/>
+<text x="1254" y="791" font-size="16" font-weight="600" fill="#345eba" text-anchor="start">双关通过</text>
+<path d="M1020 898V937H360V726" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#gp-red)"/>
+<path d="M800 898V937" fill="none" stroke="#b24b21" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="690" y="962" font-size="17" font-weight="600" fill="#b24b21" text-anchor="middle">未通过 → 修订候选 → 新版本重新送审</text>
+<rect x="49" y="775" width="273" height="123" rx="10" fill="#f1f5f8" stroke="none" stroke-width="1.6"/>
+<text x="70" y="806" font-size="17" font-weight="700" fill="#183746" text-anchor="start">审批边界</text>
+<text x="70" y="836" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">评测与顾问意见按需接入。</text>
+<text x="70" y="862" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">技术通过不包含公开发布</text>
+<text x="70" y="884" font-size="16" font-weight="500" fill="#4e6879" text-anchor="start">或结项授权。</text>
+<text x="690" y="998" font-size="16" font-weight="500" fill="#4e6879" text-anchor="middle">历史流程差异    /    早期核心里程碑需在技术验收后，由负责人对固定版本逐版批准。</text>
+</g></svg>

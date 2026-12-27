@@ -56,8 +56,9 @@ def snapshot():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/":
-            body = Path(__file__).with_name("index.html").read_bytes()
+        if self.path in ("/", "/goalpilot.html"):
+            page = "goalpilot.html" if self.path == "/goalpilot.html" else "index.html"
+            body = Path(__file__).with_name(page).read_bytes()
             content_type = "text/html"
         elif self.path == "/api/board":
             body = json.dumps(snapshot(), ensure_ascii=False).encode()
