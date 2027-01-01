@@ -53,6 +53,8 @@ python3 bridge.py demo --reviewer tech
 
 先阅读[安全边界](SECURITY.md)。使用专用低权限账号、可信项目的独立干净克隆和私有通信仓。工作树只隔离文件修改，不能隔离系统权限。模型调用可能收费。
 
+> **警告：** 提交前 runner 会扫描暂存文件内容中的已知密钥模式，命中即阻断（fail-closed）。模式扫描抓不全所有密钥——编码、拆分或新格式的凭据仍可能漏过，尤其在 `push=true` 时。凭据不要放进工作树；范围与局限见 [SECURITY.md](SECURITY.md)。
+
 ```sh
 python3 bridge.py init
 # 编辑 .bridge/bridge.toml，指定本地产品仓、CLI 绝对路径和可信测试参数

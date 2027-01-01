@@ -75,6 +75,12 @@ flowchart LR
 Read [the trust model](SECURITY.md) first. Use one trusted working group, one
 dedicated private mailbox and one clean product clone per workspace.
 
+> **Warning:** before committing, the runner scans staged file contents for
+> known secret patterns and blocks on a match (fail-closed). This pattern
+> scan cannot catch every secret — encoded, split or novel-format credentials
+> can still pass, especially once `push=true`. Keep credentials out of the
+> worktree entirely; see [SECURITY.md](SECURITY.md) for scope and limits.
+
 ```sh
 python3 bridge.py init
 # Edit .bridge/bridge.toml using bridge.example.toml as a reference.

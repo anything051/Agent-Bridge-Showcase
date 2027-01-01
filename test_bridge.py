@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from threading import Thread
 
-from bridge import Bridge, demo, git, next_gate
+import bridge
+from bridge import Bridge, demo, git, next_gate, scan_staged
 from server import make_server
 
 
@@ -152,3 +153,97 @@ class Workspace(unittest.TestCase):
         git(self.b.repo, "commit", "-qm", "advance", "--allow-empty")
         with self.assertRaises(ValueError):
             self.b.review("APP-1", self.sha, "tech", "accept")
+
+
+class SecretScan(unittest.TestCase):
+    # Fake values are assembled at runtime so no credential-shaped literal
+    # is committed to this repository.
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name).resolve()
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "config", "user.name", "Scan Test")
+        git(self.repo, "config", "user.email", "scan@example.invalid")
+
+    def stage(self, name, content):
+        p = self.repo / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(content if isinstance(content, bytes) else content.encode())
+        git(self.repo, "add", "-f", "--", name)
+        return name
+
+    def test_secret_content_blocked(self):
+        fakes = [
+            "key = '" + "sk-" + "FAKE" * 8 + "'\n",
+            "token: " + "ghp_" + "FAKE" * 8 + "\n",
+            "id = " + "AKIA" + "FAKEFAKEFAKEFAKE" + "\n",
+            "-----BEGIN " + "PRIVATE KEY-----\nFAKE\n",
+            "Authorization: Bearer " + "FAKE" * 8 + "\n",
+            "api_key = '" + "fakevalue123456" + "'\n",
+            "password=" + "fakevalue123456" + "\n",
+        ]
+        for i, content in enumerate(fakes):
+            name = self.stage("f%d.txt" % i, content)
+            with self.assertRaises(ValueError) as ctx:
+                scan_staged(self.repo, [name])
+            self.assertIn(name, str(ctx.exception))
+            self.assertNotIn("FAKE", str(ctx.exception))
+            self.assertNotIn("fakevalue", str(ctx.exception))
+
+    def test_clean_and_placeholder_content_passes(self):
+        names = [
+            self.stage("ok.txt", "ready\n"),
+            self.stage("cfg.py", "api_key = 'example-placeholder'\n"
+                                 "password = os.environ['APP_PASSWORD']\n"),
+            self.stage("bin.dat", b"\x00\x01\x02binary\x00payload"),
+        ]
+        scan_staged(self.repo, names)
+
+    def test_binary_secret_blocked(self):
+        name = self.stage("blob.bin", b"\x00\xff" + ("sk-" + "FAKE" * 8).encode() + b"\x00")
+        with self.assertRaises(ValueError):
+            scan_staged(self.repo, [name])
+
+    def test_unreadable_and_oversize_fail_closed(self):
+        with self.assertRaises(ValueError):
+            scan_staged(self.repo, ["not-staged.txt"])
+        name = self.stage("big.txt", "x" * 64)
+        old = bridge.SECRET_SCAN_MAX_BYTES
+        bridge.SECRET_SCAN_MAX_BYTES = 16
+        try:
+            with self.assertRaises(ValueError):
+                scan_staged(self.repo, [name])
+        finally:
+            bridge.SECRET_SCAN_MAX_BYTES = old
+
+
+class SecretScanIntegration(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.b = demo(self.root)
+
+    def stub_writing(self, key, filename, content):
+        cli = self.root / ("cli-" + key)
+        cli.write_text("#!/bin/sh\ncat >/dev/null\nprintf %s " +
+                       "'" + content + "' > " + filename + "\n")
+        cli.chmod(0o700)
+        self.b.config.update(adapter="codex", binary=str(cli),
+                             test=[sys.executable, "-V"])
+        self.b.add(key, "demo")
+
+    def test_secret_file_blocks_run(self):
+        self.stub_writing("SEC-1", "leak.txt", "sk-" + "FAKE" * 8)
+        with self.assertRaises(ValueError):
+            self.b.run("SEC-1")
+        card = self.b.read("SEC-1")
+        self.assertEqual(card["phase"], "failed")
+        self.assertEqual(card["version"], "")
+
+    def test_sensitive_filename_still_blocked(self):
+        self.stub_writing("SEC-2", ".env", "clean")
+        with self.assertRaises(ValueError):
+            self.b.run("SEC-2")
+        self.assertEqual(self.b.read("SEC-2")["phase"], "failed")

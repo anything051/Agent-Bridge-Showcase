@@ -11,8 +11,16 @@ A coding CLI may transmit source and instructions to its provider.
 Project hooks, configuration, extensions and tests can execute code with the worker's
 permissions. Review those before running. Use a minimal environment, scoped
 credentials, provider budgets and external network controls. The runner stages
-all non-ignored edits. Filename checks are not a secret scanner. Keep push and
-automatic polling off until you have reviewed your setup.
+all non-ignored edits, then applies filename checks plus a fail-closed content
+pattern scan before committing: staged blobs matching known secret shapes
+(private-key headers, common API-token formats, bearer tokens, credential
+assignments) block the run, as do blobs the scanner cannot read or that exceed
+its size limit; binary blobs are scanned as bytes. Only the file name and
+pattern category are reported, never the matched value. This is a pattern
+scan, not a guarantee: encoded, split or novel-format secrets can still pass,
+and it only covers files the runner stages, not history or the mailbox. Keep
+credentials out of the worktree entirely, and keep push and automatic polling
+off until you have reviewed your setup.
 
 The dashboard binds to loopback. Local users can read cards and comments.
 Do not expose it through forwarding, a tunnel or reverse proxy.

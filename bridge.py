@@ -34,6 +34,57 @@ def require(condition, message):
         raise ValueError(message)
 
 
+# Content secret scan (fail-closed). Pattern categories only; matched values
+# are never echoed. This is a pattern scan, not a guarantee: encoded, split
+# or novel-format secrets can still pass, so keep credentials out of the
+# worktree entirely. Binary blobs are scanned as bytes with the same
+# patterns. Blobs over the size cap, or blobs that cannot be read, block.
+SECRET_PATTERNS = (
+    ("private-key", re.compile(
+        rb"-----BEGIN (?:RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY-----")),
+    ("openai-style-key", re.compile(rb"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}")),
+    ("github-token", re.compile(
+        rb"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"
+        rb"|\bgithub_pat_[A-Za-z0-9_]{20,}")),
+    ("aws-access-key", re.compile(rb"\bAKIA[0-9A-Z]{16}\b")),
+    ("bearer-token", re.compile(rb"\bBearer\s+[A-Za-z0-9._~+/-]{20,}={0,2}")),
+    ("credential-assignment", re.compile(
+        rb"(?i)\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret|password|passwd)"
+        rb"\s*[:=]\s*['\"]?(?!(?:example|placeholder|changeme|your[-_]|x{4,}|"
+        rb"<|\$\{|os\.environ|environ\.get|getenv))"
+        rb"[A-Za-z0-9._~+/-]{8,}={0,2}")),
+)
+SECRET_SCAN_MAX_BYTES = 10 * 1024 * 1024
+
+
+def scan_staged(work, names):
+    """Block staged blobs whose content matches a secret pattern.
+
+    Raises ValueError naming only the file and pattern category. Any
+    failure to read a staged blob (including oversize) also blocks:
+    unscannable content is never committed or pushed.
+    """
+    hits = []
+    for name in names:
+        if not name:
+            continue
+        proc = subprocess.run(["git", "-C", str(work), "show", ":" + name],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              stdin=subprocess.DEVNULL)
+        require(proc.returncode == 0,
+                "secret scan could not read staged file " + name
+                + "; inspect retained worktree")
+        blob = proc.stdout
+        require(len(blob) <= SECRET_SCAN_MAX_BYTES,
+                "secret scan size limit exceeded for " + name
+                + "; inspect retained worktree")
+        for category, pattern in SECRET_PATTERNS:
+            if pattern.search(blob):
+                hits.append(name + " (" + category + ")")
+    require(not hits, "secret content detected in " + ", ".join(hits[:10])
+            + "; inspect retained worktree")
+
+
 def init(path, synthetic=False):
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(not any(path.iterdir()), "choose an empty directory")
@@ -249,10 +300,13 @@ class Bridge:
                 subprocess.run(args, input=prompt, text=True, cwd=work, check=True, timeout=900)
             require(git(work, "rev-parse", "HEAD") == start, "unexpected commit")
             git(work, "add", "-A")
-            for name in git(work, "diff", "--cached", "--name-only", "-z").split("\0"):
+            staged = git(work, "diff", "--cached", "--name-only", "-z").split("\0")
+            for name in staged:
                 require(not any(part.startswith(".env") or part in (".ssh", ".aws", ".gnupg")
                                 or part.endswith((".pem", ".key")) for part in Path(name).parts),
                         "sensitive filename; inspect retained worktree")
+            scan_staged(work, git(work, "diff", "--cached", "--name-only", "-z",
+                                  "--diff-filter=ACMR").split("\0"))
             git(work, "diff", "--cached", "--check")
             git(work, "commit", "-qm", key + " implementation")
             sha = git(work, "rev-parse", "HEAD")
