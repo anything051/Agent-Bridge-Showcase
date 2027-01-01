@@ -1,5 +1,7 @@
 """Local-only read-only replay, using deterministic in-memory examples."""
 import hashlib
+import secrets
+import subprocess
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,18 +57,52 @@ def snapshot():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def local(self):
+        port = self.server.server_port
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def do_POST(self):
+        role = self.server.reviewer
+        if self.path != "/api/review" or not role:
+            return self.send_error(405)
+        if (not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]
+                or self.headers.get_content_type() != "application/json"
+                or not secrets.compare_digest(self.headers.get("Authorization", "").encode(),
+                                              ("Bearer " + self.server.token).encode())):
+            return self.send_error(403)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096:
+                return self.send_error(400)
+            data = json.loads(self.rfile.read(length))
+            if (not isinstance(data, dict) or set(data) != {"id", "version", "decision", "note"}
+                    or not all(isinstance(v, str) for v in data.values())):
+                return self.send_error(400)
+            self.server.bridge.review(data["id"], data["version"], role, data["decision"], data["note"])
+        except (ValueError, OSError, KeyError, subprocess.SubprocessError):
+            return self.send_error(409)
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
+        if not self.local():
+            return self.send_error(403)
         if self.path in ("/", "/goalpilot.html"):
             page = "goalpilot.html" if self.path == "/goalpilot.html" else "index.html"
             body = Path(__file__).with_name(page).read_bytes()
             content_type = "text/html"
         elif self.path == "/api/board":
-            body = json.dumps(snapshot(), ensure_ascii=False).encode()
+            bridge = self.server.bridge
+            body = json.dumps(bridge.rows() if bridge else snapshot(), ensure_ascii=False).encode()
             content_type = "application/json"
         else:
             self.send_error(404)
             return
         self.send_response(200)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Bridge-Mode", "demo" if not self.server.bridge else
+                         "mock" if self.server.bridge.config.get("demo") else "live")
+        self.send_header("X-Bridge-Role", self.server.reviewer or "")
         self.send_header("Content-Type", content_type + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Content-Security-Policy",
@@ -79,8 +115,29 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8792
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+def make_server(port, bridge=None, reviewer=None):
+    if reviewer and (not bridge or reviewer not in ("pm", "tech", "owner")):
+        raise ValueError("invalid reviewer")
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.bridge = bridge
+    server.reviewer = reviewer
+    server.token = secrets.token_urlsafe(32) if reviewer else None
+    return server
+
+
+def serve(port, bridge=None, reviewer=None, worker=None):
+    with make_server(port, bridge, reviewer) as server:
         print(f"Agent Bridge  http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+        if reviewer:
+            print(f"Local {reviewer} session token (keep private): {server.token}", flush=True)
+        if worker:
+            from threading import Thread
+            Thread(target=worker, daemon=True).start()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    serve(int(sys.argv[1]) if len(sys.argv) > 1 else 8792)

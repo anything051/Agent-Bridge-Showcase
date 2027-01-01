@@ -29,6 +29,10 @@ li.warn{border-color:#d6662a;background:#fdf1e8}
 footer{margin:16px 0;color:#526c7c;font-size:13px}
 @media(max-width:1060px){#lanes{grid-template-columns:repeat(3,minmax(0,1fr))}section{min-height:0}}
 @media(max-width:640px){header small{display:none}header a{font-size:13px}#lanes{grid-template-columns:1fr}article p{margin:0}header>div{font-size:16px}nav button{padding:7px 12px}.row{margin-top:20px}article{gap:8px}.item{gap:3px}}
+#detail,button,code{overflow-wrap:anywhere}
+#review{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#review button{color:white;background:#14685c}#review button:last-child{background:#984523}
+@media(max-width:640px){header>div{height:auto;min-height:68px;padding:12px 0}header small{width:100%}}
 </style>
 <header><div><i></i>Agent Bridge <a href="/goalpilot.html">GoalPilot 分工与审批 ↗</a><small>只读 · 合成数据</small></div></header>
 <main>
@@ -43,14 +47,19 @@ footer{margin:16px 0;color:#526c7c;font-size:13px}
 const by=id=>document.getElementById(id);
 const names=['开发自测','初审','技术验收','负责人确认','合并','已交付'];
 const roles={development_self_test:'自测',initial_review:'初审',technical_review:'技术验收',owner_approval:'批准',merge:'合并'};
+let mode,role,previous;
 let scope=localStorage.getItem('demo.scope')||'all',rows=[];
-if(!['orbit','lumen','all'].includes(scope))scope='all';
+
 function node(parent,tag,text,cls=''){
  const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el;
 }
 function draw(selection){
  const cards=rows.filter(c=>scope==='all'||c.project.toLowerCase()===scope);
  const focus=cards.find(c=>c.id===selection)||cards.find(c=>c.id===localStorage.getItem('demo.'+scope))||cards[0];
+ if(!focus){
+  by('detail').textContent='暂无任务 · 用 bridge.py add 创建第一张卡';
+  by('counts').replaceChildren();by('lanes').replaceChildren();return;
+ }
  localStorage.setItem('demo.scope',scope);localStorage.setItem('demo.'+scope,focus.id);
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===scope));
  const counts=by('counts');counts.replaceChildren();
@@ -73,16 +82,66 @@ function draw(selection){
   }
  });
  const d=by('detail');d.replaceChildren();const line=node(d,'div','','line');
- node(line,'b',focus.id+'  '+focus.title);node(line,'code','当前版本 '+focus.version.slice(0,8));
+ node(line,'b',focus.id+'  '+focus.title);node(line,'code','当前版本 '+(focus.version.slice(0,8)||'尚未提交'));
  const events=node(d,'ol','');
  for(const e of focus.events){
   const stale=e.candidate_sha!==focus.version;
   const label=stale?'旧版 · 忽略':e.status==='accepted'?'通过':'退修';
-  node(events,'li',e.timestamp.slice(11,16)+'  '+roles[e.kind]+' · '+label,stale||label==='退修'?'warn':'');
+  node(events,'li',e.timestamp.slice(11,16)+'  '+roles[e.kind]+' · '+label+(e.note?' · '+e.note:''),stale||label==='退修'?'warn':'');
  }
  if(!focus.events.length)node(events,'li','尚无回执');
  node(d,'p',focus.state+'  /  '+focus.action+'   ·   回执按当前版本匹配，时间以 UTC 显示');
+ if(focus.base){
+  node(d,'p',focus.policy+' · '+(focus.technical?'需要技术验收':'免技术验收')+' · 基准 '+focus.base.slice(0,8));
+  if(focus.version)node(d,'code',focus.version);
+ }
+ for(const msg of focus.messages||[]){
+  node(d,'p',msg.timestamp.slice(0,16)+' UTC · '+msg.author+' · '+(msg.version?msg.version.slice(0,8):'建卡')+' · '+msg.note);
+ }
+ if(role && ['', 'pm','tech','owner'][focus.gate]===role){
+  const box=node(d,'div','');box.id='review';
+  node(box,'span',role+' · 仅对当前版本');
+  for(const [decision,label] of [['accept','通过'],['return','退修']]){
+   node(box,'button',label).onclick=async()=>{
+    const note=prompt('审查意见（退修必填）');
+    if(note===null || (decision==='return'&&!note.trim()))return;
+    const token=prompt('输入启动终端中的本次审批令牌');
+    if(!token)return;
+    try{
+     const r=await fetch('/api/review',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({id:focus.id,version:focus.version,decision,note})});
+     if(!r.ok)alert('未提交，请核对令牌、版本及当前环节。');
+    }catch{alert('提交状态未知，请核实回执。')}
+    await refresh();
+   };
+  }
+ }
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{scope=b.id;draw()});
-fetch('/api/board').then(r=>r.json()).then(data=>{rows=data;draw()}).catch(()=>by('detail').textContent='无法读取演示数据，请检查本地服务。');
+async function refresh(){
+ try{
+  const r=await fetch('/api/board',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  mode=r.headers.get('X-Bridge-Mode');role=r.headers.get('X-Bridge-Role');
+  const signature=JSON.stringify([mode,role,data]);
+  const status=(role?role+' 审批':'只读')+' · '+({demo:'合成数据',mock:'模拟执行器',live:'本地 Git 队列'}[mode]);
+  document.querySelector('header small').textContent=status;
+  if(previous===signature)return;
+  const active=document.activeElement.id;
+  rows=data;
+  const nav=document.querySelector('nav');nav.replaceChildren();
+  const projects=new Map([['all','全部项目']]);
+  for(const c of rows)projects.set(c.project.toLowerCase(),c.project);
+  if(!projects.has(scope))scope='all';
+  for(const [id,name] of projects){
+   const b=node(nav,'button',name);b.id=id;b.onclick=()=>{scope=id;draw()};
+  }
+  if(mode!=='demo')document.querySelector('footer').textContent='本地工作区 · 每 5 秒同步视图 · 审批只写回执，不执行合并';
+  draw();previous=signature;
+  if(active)by(active)?.focus({preventScroll:true});
+ }catch{document.querySelector('header small').textContent='同步失败 · 数据可能过期';}
+}
+async function poll(){await refresh();setTimeout(poll,5000)}
+poll();
 </script></html>

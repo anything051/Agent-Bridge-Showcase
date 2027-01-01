@@ -1,0 +1,10 @@
+# Keep this trusted file outside the product repo and the team mailbox.
+mailbox = "mail"
+repository = "/absolute/path/to/clean/product-clone"
+target = "main"
+policy = "balanced"  # lite, balanced or strict
+adapter = "codex"    # codex or claude
+binary = "/absolute/path/to/codex"
+test = ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"]
+push = false         # opt in to publishing product branches to origin
+sync_mail = false    # opt in to trusted private mailbox synchronization on tick
