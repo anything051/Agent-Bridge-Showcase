@@ -4,24 +4,29 @@
 
 [简体中文](README.zh-CN.md) · [Quickstart](#try-it-locally) · [Protocol](docs/protocol.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-Let a planning agent write tickets, a local coding CLI implement them, and a
-technical reviewer check the exact commit. Git carries the work between sessions.
-Open the dashboard to see who acts next, why a change came back and which
-approvals still count.
+[![CI](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml) [![Preview](https://img.shields.io/badge/v0.1.0-preview-00796b)](https://github.com/anything051/AgentBridge/releases/tag/v0.1.0-preview) [![License](https://img.shields.io/badge/license-Apache--2.0-254459)](LICENSE)
 
-**v0.1 preview** · Python 3.11+ · Git 2.28+ · macOS / Linux · standard library
+Hand a ticket from a planning agent to a local coding CLI, then let a reviewer
+approve the exact Git commit. Switch tools or close a chat without losing the
+task history. The local board shows who acts next.
 
-[![Six delivery stages, with synthetic tickets and version history](docs/preview.png)](docs/demo.mp4)
+[![A milestone moves from development to review, back for changes and on to owner confirmation](docs/workflow.gif)](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)
 
-*The [34-second walkthrough](docs/demo.mp4) uses the sample board. No private tasks or messages are included.*
+**[Watch the 39-second walkthrough](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)** · [Two-project board](docs/demo.mp4) · [GoalPilot case study](docs/showcase.zh-CN.md)
+
+The clip uses synthetic tickets, a mock coding worker and scripted PM decisions.
+Git commits, local checks and dashboard reviews run in a temporary workspace.
+The quick demo below opens at the first technical review.
 
 ## Try it locally
 
-Run from a checkout of this version. You need Python and Git. The demo uses
+Use Python 3.11+ and Git 2.28+ on macOS or Linux. The demo uses
 temporary repositories, a deterministic worker and a real local test. No model
 account, remote repository or package install is required.
 
 ```sh
+git clone https://github.com/anything051/AgentBridge.git
+cd AgentBridge
 python3 bridge.py demo
 ```
 
@@ -30,8 +35,7 @@ commit, self-test and simulated PM review. **APP-2** is still queued.
 Stop with Ctrl+C to remove the temporary workspace.
 
 To try an approval, run `python3 bridge.py demo --reviewer tech`. Select
-APP-1, choose **通过** (accept) or **退修** (return), and enter the current
-session's terminal token. Accept moves the card to owner confirmation. No merge
+APP-1, choose **通过** (accept) or **退修** (return), and enter the session token printed in your terminal. Accept moves the card to owner confirmation. No merge
 is performed. The dashboard currently uses Chinese labels.
 
 For the original read-only sample with two projects, run `python3 server.py`

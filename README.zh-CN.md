@@ -4,15 +4,23 @@
 
 [English](README.md) · [操作与协议](docs/protocol.md) · [架构与审批图](docs/goalpilot-flow.svg) · [参与开发](CONTRIBUTING.md)
 
-让擅长推理的模型负责架构与关键验收，让 Muse 这样的云端智能体负责项目排期与派卡，让本地编码工具负责实现和自检。各角色通过 Git 异步交接，不必共享聊天记录，也不必同时在线。
+[![CI](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml) [![Preview](https://img.shields.io/badge/v0.1.0-preview-00796b)](https://github.com/anything051/AgentBridge/releases/tag/v0.1.0-preview) [![License](https://img.shields.io/badge/license-Apache--2.0-254459)](LICENSE)
 
-![合成任务流转示例](docs/preview.png)
+云端智能体拆解需求，本地编码工具实现，技术负责人按提交版本验收。换工具、关对话后，下一位接手者仍能从 Git 找到任务、改动和审批记录。
+
+[![任务从开发、初审、技术退修到重新送审和负责人确认](docs/workflow.gif)](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)
+
+**[观看 39 秒完整演示](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)** · [双项目看板](docs/demo.mp4) · [GoalPilot 协作案例](docs/showcase.zh-CN.md)
+
+视频使用合成任务、模拟编码器和脚本化初审。Git 提交、本地测试和看板审批在临时工作区中实际执行。下面的快速演示从第一次技术验收开始。
 
 ## 先看一张卡走到哪里
 
-在 macOS 或 Linux 上准备 Python 3.11+ 和 Git 2.28+。在本版本仓库根目录运行
+在 macOS 或 Linux 上准备 Python 3.11+ 和 Git 2.28+。在终端运行以下命令。
 
 ```sh
+git clone https://github.com/anything051/AgentBridge.git
+cd AgentBridge
 python3 bridge.py demo
 ```
 
