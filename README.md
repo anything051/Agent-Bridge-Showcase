@@ -6,73 +6,53 @@
 
 [![CI](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/anything051/AgentBridge/actions/workflows/tests.yml) [![Preview](https://img.shields.io/badge/v0.1.0-preview-00796b)](https://github.com/anything051/AgentBridge/releases/tag/v0.1.0-preview) [![License](https://img.shields.io/badge/license-Apache--2.0-254459)](LICENSE)
 
-Hand a ticket from a planning agent to a local coding CLI, then let a reviewer
-approve the exact Git commit. Switch tools or close a chat without losing the
-task history. The local board shows who acts next.
+**Your best model can design the system without reviewing every typo.** Let a cloud agent manage the backlog, use a local coding tool for everyday changes, and bring your reasoning model back for milestones.
 
-[![A milestone moves from development to review, back for changes and on to owner confirmation](docs/workflow.gif)](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)
+Instead of pasting a plan into one chat and test results back into another, hand off a Git ticket. Open it in a fresh session to see what changed, which commit passed its checks, and who acts next.
 
-**[Watch the 39-second walkthrough](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/preview-tour.mp4)** · [Two-project board](docs/demo.mp4) · [GoalPilot case study](docs/showcase.zh-CN.md)
+[![Example AI team and a ticket moving through development, technical review, rework and owner confirmation](docs/team-en.gif)](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/team-en.mp4)
 
-The clip uses synthetic tickets, a mock coding worker and scripted PM decisions.
-Git commits, local checks and dashboard reviews run in a temporary workspace.
-The quick demo below opens at the first technical review.
+**[Watch the 40-second tour](https://github.com/anything051/AgentBridge/raw/refs/heads/main/docs/team-en.mp4)** · [Try a review](#try-it-locally) · [Choose a team](#choose-your-team) · [GoalPilot case study](#inside-goalpilot)
+
+*The film uses a mock coding worker and scripted PM decisions. The worktrees, commits, checks and review actions are real, captured in temporary repositories. The board currently uses Chinese labels.*
+
+## Choose your team
+
+| What you already have | Who does what | Technical review |
+| --- | --- | --- |
+| One coding CLI and your own judgment | You write tickets and check the diff. The CLI edits files and the runner tests them. | **Lite** · PM and owner only after self-test |
+| A cloud agent, a coding CLI and a limited reasoning budget | The cloud agent manages tickets. The coding CLI handles routine work. Your strongest model reviews integration milestones. | **Balanced** · milestones only |
+| A change that needs close scrutiny | Have a technical reviewer check every revision after the PM. | **Strict** · every ticket |
+
+These are role suggestions. You configure each tool separately. [Role prompts](prompts/) and a [private Git mailbox](docs/protocol.md) let a Git-capable agent or a human participate. Cloud agents need their own wake-up mechanism. The Codex CLI and Claude Code adapters have stub tests. Live provider runs and unattended cloud handoffs remain experimental.
 
 ## Try it locally
 
-Use Python 3.11+ and Git 2.28+ on macOS or Linux. The demo uses
-temporary repositories, a deterministic worker and a real local test. No model
-account, remote repository or package install is required.
+Use Python 3.11+ and Git 2.28+ on macOS or Linux. No API key or Python packages required for the demo.
 
 ```sh
 git clone https://github.com/anything051/AgentBridge.git
 cd AgentBridge
-python3 bridge.py demo
+python3 bridge.py demo --reviewer tech --port 18765
 ```
 
-Open **[127.0.0.1:8765](http://127.0.0.1:8765)**. Select **APP-1** to inspect its
-commit, self-test and simulated PM review. **APP-2** is still queued.
-Stop with Ctrl+C to remove the temporary workspace.
+Open **[the local board](http://127.0.0.1:18765)** and select **APP-1**. The demo starts at technical review.
 
-To try an approval, run `python3 bridge.py demo --reviewer tech`. Select
-APP-1, choose **通过** (accept) or **退修** (return), and enter the session token printed in your terminal. Accept moves the card to owner confirmation. No merge
-is performed. The dashboard currently uses Chinese labels.
+1. Look at the commit and the PM's review. Choose **退修** (return), give a reason and enter the session token from your terminal.
+2. Watch APP-1 move back to development. The old decision stays visible. In the full tour the worker submits a revision, which needs its own review.
+3. Restart the demo and choose **通过** (accept) to see the owner confirmation stage. The dashboard never merges code.
 
-For the original read-only sample with two projects, run `python3 server.py`
-and open [port 8792](http://127.0.0.1:8792).
+Ctrl+C removes the temporary workspace. Omit `--reviewer tech` for a read-only board.
 
-## How it works
+## What survives a handoff?
 
-```mermaid
-flowchart LR
-    O[Owner] --> A[Architect]
-    A --> P[Project manager]
-    P -->|Ticket| G[(Private Git mailbox)]
-    G --> R[Local runner]
-    R --> W[Per-ticket worktree]
-    W --> C[Coding CLI]
-    C --> T[Commit and test]
-    T -->|Versioned receipt| G
-    G --> D[Local board]
-    D -. Optional receipt .-> G
-    T --> M[PM review]
-    M -->|Selected tickets| V[Technical review]
-    M -->|Routine| H[Owner]
-    V --> H
-    H --> X[External merge]
-    M -->|Rework| R
-    V -->|Rework| R
-```
+| When this happens | What the next person sees |
+| --- | --- |
+| You close the planning chat | A ticket with a brief, base commit, comments and review history after Git sync. |
+| A reviewer approved A, then the developer submitted B | The approval stays on A. B goes back through PM review. |
+| The remote goes offline after tests pass | With branch publishing enabled, the next tick retries the same commit. No second generation. |
 
-- **Use different tools for different jobs.** Keep architecture and review on
-  your preferred reasoning model. Use a cost-effective coding CLI for implementation.
-  Cloud agents participate through the [Git protocol](docs/protocol.md) or an operator.
-- **Resume work across sessions.** A failed branch push leaves the tested SHA
-  in the queue. The next tick retries delivery without another generation.
-- **Choose where to review.** Lite skips technical review, Balanced adds it for
-  milestones, Strict adds it for every ticket. All three retain PM and owner gates.
-- **Keep control locally.** The board is read-only by default. Explicitly grant
-  one session a PM, technical or owner gate. The tool never merges product branches.
+Git sync, queue polling and commit checks run locally without model calls. The runner uses one worktree per ticket and polls serially. Use one trusted worker host per workspace. See [commands and recovery](docs/protocol.md).
 
 ## Connect a project
 
@@ -107,20 +87,18 @@ approval commands, unattended polling and recovery.
 | Team isolation | Trusted writers only. No multi-tenant identity service |
 | Worker scheduling | One serial poller per workspace. Parallel scheduling is future work |
 
-## A real workflow, illustrated
+## Inside GoalPilot
 
-We used a private delivery workflow to develop GoalPilot. A cloud PM coordinated
-work, a local coding agent implemented tickets, and technical and quality reviewers
-checked milestones. The diagram documents that team's policies, including an
+While building [GoalPilot](https://github.com/anything051/GoalPilot-Showcase), we used Muse to coordinate tickets, a local coding agent for implementation and Codex for architecture and milestone decisions. The diagram documents that team's policies, including an
 earlier approval path. Its examples are synthetic. The public preview implements
 a smaller configurable workflow.
 
 [![GoalPilot roles, decision gates and rework paths](docs/goalpilot-flow.svg)](docs/goalpilot-flow.svg)
 
-[Interactive map](goalpilot.html) · [Case study](docs/showcase.zh-CN.md) · [Original sample evaluation](docs/evaluation.md)
+[Two-project board demo](docs/demo.mp4) · [Interactive map](goalpilot.html) · [Case study](docs/showcase.zh-CN.md) · [Original sample evaluation](docs/evaluation.md)
 
 ## Build with us
 
-Try another CLI, add a translation or share a small reproducible workflow.
+**Which two tools would you like to connect?** [Share an example](https://github.com/anything051/AgentBridge/issues) or contribute a CLI adapter with a mock test.
 See [contributing](CONTRIBUTING.md), [roadmap](docs/roadmap.md) and the
 [role prompts](prompts/). Licensed under [Apache-2.0](LICENSE).
